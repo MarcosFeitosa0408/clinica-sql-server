@@ -6,7 +6,13 @@
 USE clinica_db;
 GO
 
-WITH primeira_consulta AS (
+-- Corte global da base histórica, independente da data de execução.
+WITH referencia AS (
+    SELECT MAX(dt_consulta) AS data_corte
+    FROM consulta
+    WHERE status = 'realizada'
+),
+primeira_consulta AS (
     SELECT paciente_id,
         MIN(dt_consulta)           AS dt_primeira,
         FORMAT(MIN(dt_consulta),'yyyy-MM') AS cohort_mes
@@ -34,13 +40,14 @@ retencao_cohort AS (
 churn_risk AS (
     SELECT DISTINCT
         paciente_id, paciente, cohort_mes, ultima_consulta,
-        DATEDIFF(DAY, ultima_consulta, GETDATE()) AS dias_sem_consulta,
+        DATEDIFF(DAY, ultima_consulta, r.data_corte) AS dias_sem_consulta,
         CASE
-            WHEN DATEDIFF(DAY, ultima_consulta, GETDATE()) > 180 THEN 'CRITICO — +180 dias'
-            WHEN DATEDIFF(DAY, ultima_consulta, GETDATE()) > 90  THEN 'ALERTA — +90 dias'
+            WHEN DATEDIFF(DAY, ultima_consulta, r.data_corte) > 180 THEN 'CRITICO — +180 dias'
+            WHEN DATEDIFF(DAY, ultima_consulta, r.data_corte) > 90  THEN 'ALERTA — +90 dias'
             ELSE 'MONITORAR'
         END AS nivel_risco
     FROM historico
+    CROSS JOIN referencia r
 )
 -- Tabela de cohort
 SELECT 'cohort' AS tipo, cohort_mes, CAST(mes_desde_inicio AS VARCHAR) AS detalhe,
