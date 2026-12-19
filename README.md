@@ -9,7 +9,7 @@ Projeto de portfólio em **T-SQL para SQL Server 2019+**. A partir de agendament
 | Como varia o comparecimento por médico e especialidade? | Compare a proporção de consultas realizadas e de faltas sobre o total agendado. A capacidade total da agenda exigiria dados de horários disponíveis. | [05 · Agenda](05_ocupacao_agenda.sql) |
 | Quais medicamentos aparecem com maior frequência? | O ranking mede prescrições registradas. Um paciente pode receber várias. | [06 · Prescrições](06_prescricoes.sql) |
 | Como evolui a receita por plano? | Compare os valores mensais e o acumulado anual. O valor cobrado pode diferir do valor recebido. | [07 · Faturamento](07_faturamento.sql) |
-| Como os médicos se comparam dentro da especialidade? | Examine percentis de receita e volume de atendimentos, observando a ressalva abaixo. | [08 · Ranking médico](08_ranking_medicos.sql) |
+| Como os médicos se comparam dentro da especialidade? | Examine percentis de receita e volume de atendimentos, considerando cada consulta uma única vez. | [08 · Ranking médico](08_ranking_medicos.sql) |
 | Quantos pacientes voltam após a primeira consulta realizada? | Cada grupo reúne pacientes que começaram no mesmo mês. Compare os pacientes ativos de cada mês com o grupo inicial. | [09 · Retenção](09_retencao_churn.sql) |
 
 ## Exemplo de análise mensal
@@ -59,9 +59,9 @@ Use uma instância de testes do SQL Server 2019+ e o SQL Server Management Studi
 
 ## Cuidados na interpretação
 
-- **Ranking médico.** O script 08 associa consultas a prescrições antes de somar valores. Uma consulta com duas prescrições pode entrar duas vezes no volume e na receita. Antes de usar o ranking para decisões, agregue as prescrições por consulta e confira os totais com a tabela `consulta`.
+- **Ranking médico.** O script 08 soma as prescrições por consulta antes de calcular os indicadores por médico. Uma consulta de R$ 150 com duas prescrições conta como um atendimento, R$ 150 em valor cobrado e duas prescrições.
 - **Período de análise.** O script 08 considera o último ano em relação a `GETDATE()`. Uma carga histórica pode ficar fora dessa janela.
-- **Retenção.** O script 09 usa a data do servidor para sinalizar mais de 90 ou mais de 180 dias sem consulta realizada. Esses intervalos indicam ausência de retorno registrado. A interpretação depende da especialidade e do período coberto pela base.
+- **Retenção.** O script 09 usa a data da última consulta realizada em toda a base como referência para sinalizar mais de 90 ou mais de 180 dias sem consulta realizada. Esses intervalos indicam ausência de retorno registrado. Agendamentos futuros ficam fora desse cálculo. A interpretação depende da especialidade e do período coberto pela base.
 
 ## Autor
 
