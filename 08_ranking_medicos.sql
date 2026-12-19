@@ -6,7 +6,13 @@
 USE clinica_db;
 GO
 
-WITH metricas AS (
+-- Uma linha por consulta evita multiplicar a receita e o volume de atendimentos.
+WITH prescricoes_por_consulta AS (
+    SELECT consulta_id, COUNT(*) AS quantidade
+    FROM prescricao
+    GROUP BY consulta_id
+),
+metricas AS (
     SELECT
         m.medico_id, m.nome AS medico, e.nome AS especialidade,
         DATEDIFF(YEAR, m.data_admissao, GETDATE()) AS anos_casa,
@@ -15,12 +21,12 @@ WITH metricas AS (
         SUM(CASE WHEN c.status='faltou'    THEN 1 ELSE 0 END) AS faltas,
         ISNULL(SUM(c.valor_cobrado),0)                  AS receita_total,
         COUNT(DISTINCT c.paciente_id)                   AS pacientes_unicos,
-        COUNT(p.prescricao_id)                          AS total_prescricoes
+        ISNULL(SUM(p.quantidade), 0)                      AS total_prescricoes
     FROM medico m
     JOIN especialidade e ON e.especialidade_id = m.especialidade_id
     LEFT JOIN consulta   c ON c.medico_id    = m.medico_id
                            AND c.dt_consulta >= DATEADD(YEAR,-1,GETDATE())
-    LEFT JOIN prescricao p ON p.consulta_id  = c.consulta_id
+    LEFT JOIN prescricoes_por_consulta p ON p.consulta_id  = c.consulta_id
     WHERE m.ativo = 1
     GROUP BY m.medico_id, m.nome, e.nome, m.data_admissao
 ),
